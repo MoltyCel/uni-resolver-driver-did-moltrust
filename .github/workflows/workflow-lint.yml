@@ -1,0 +1,32 @@
+name: workflow-lint
+
+# GitHub answers an invalid workflow file with a failed run that has no jobs, no
+# log and no check on the pull request. notify-conformance.yml stood here in that
+# state from 2026-10-06 on and never ran once. This job fails on the pull request
+# instead.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  actionlint:
+    name: workflow files are valid
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: actionlint
+        env:
+          VERSION: 1.7.12
+          SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          curl -fsSL -o "$archive" "https://github.com/rhysd/actionlint/releases/download/v${VERSION}/actionlint_${VERSION}_linux_amd64.tar.gz"
+          echo "${SHA256}  ${archive}" | sha256sum -c -
+          tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
+          # Validity only: shell style in the run blocks is not what broke.
+          "$RUNNER_TEMP/actionlint" -color -shellcheck= -pyflakes=
